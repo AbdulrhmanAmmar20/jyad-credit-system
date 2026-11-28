@@ -1,5 +1,9 @@
+using CreditSystem.Infrastructure.Tasks;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.PostgreSql;
 
 namespace CreditSystem.IntegrationTests.Infrastructure;
@@ -13,11 +17,21 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         .WithImage("postgres:16-alpine")
         .Build();
 
+    public ControllableTaskSimulation Simulation { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.UseSetting("ConnectionStrings:CreditDb", _postgres.GetConnectionString());
+
+        // Stay under the container's default max_connections (100) during the concurrency tests.
+        builder.UseSetting("ConnectionStrings:CreditDb", _postgres.GetConnectionString() + ";Maximum Pool Size=50");
         builder.UseSetting("RateLimiting:AuthRequestsPerMinute", "100000");
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<ITaskSimulation>();
+            services.AddSingleton<ITaskSimulation>(Simulation);
+        });
     }
 
     public Task InitializeAsync() => _postgres.StartAsync();
@@ -29,6 +43,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     }
 }
 
+// Every test class in this collection shares one container and runs sequentially,
+// which is what makes the shared, mutable Simulation safe to use.
 [CollectionDefinition(Name)]
 public sealed class ApiCollection : ICollectionFixture<ApiFactory>
 {

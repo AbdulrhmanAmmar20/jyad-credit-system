@@ -1,4 +1,5 @@
 using CreditSystem.Infrastructure.Persistence;
+using CreditSystem.Infrastructure.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,6 +12,12 @@ public static class DependencyInjection
         services.AddDbContext<CreditDbContext>(options => options
             .UseNpgsql(connectionString)
             .UseSnakeCaseNamingConvention()); // keeps hand-written SQL readable
+
+        services.AddSingleton<ITaskSimulation, RandomTaskSimulation>();
+        services.AddSingleton<TaskExecutionQueue>();
+        services.AddScoped<TaskExecutionService>();
+        services.AddHostedService<TaskExecutionWorker>();
+        services.AddHostedService<AbandonedTaskReaper>();
 
         return services;
     }

@@ -1,8 +1,11 @@
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using CreditSystem.Api.Auth;
 using CreditSystem.Api.Me;
+using CreditSystem.Api.Tasks;
 using CreditSystem.Infrastructure;
 using CreditSystem.Infrastructure.Persistence;
+using CreditSystem.Infrastructure.Tasks;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -17,6 +20,11 @@ builder.Services.AddInfrastructure(
     ?? throw new InvalidOperationException("Connection string 'CreditDb' is missing."));
 
 builder.Services.AddSingleton(TimeProvider.System);
+
+builder.Services.AddOptions<TaskExecutionOptions>()
+    .Bind(builder.Configuration.GetSection(TaskExecutionOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 builder.Services.AddOptions<JwtOptions>()
     .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
@@ -61,6 +69,7 @@ builder.Services.AddRateLimiter(options =>
 });
 
 builder.Services.AddProblemDetails();
+builder.Services.ConfigureHttpJsonOptions(json => json.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(swagger =>
 {
@@ -110,6 +119,7 @@ app.MapGet("/health", async (CreditDbContext db, CancellationToken ct) =>
 
 app.MapAuthEndpoints();
 app.MapMeEndpoints();
+app.MapTaskEndpoints();
 
 app.Run();
 

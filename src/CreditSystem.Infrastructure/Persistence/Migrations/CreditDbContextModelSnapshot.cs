@@ -97,6 +97,9 @@ namespace CreditSystem.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_credit_transactions_idempotency_key");
 
+                    b.HasIndex("TaskId")
+                        .HasDatabaseName("ix_credit_transactions_task_id");
+
                     b.HasIndex("UserId", "CreatedAt")
                         .HasDatabaseName("ix_credit_transactions_user_id_created_at");
 
@@ -106,6 +109,66 @@ namespace CreditSystem.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_credit_transactions_balance_after_non_negative", "balance_after >= 0");
                         });
+                });
+
+            modelBuilder.Entity("CreditSystem.Domain.Tasks.WorkTask", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<int?>("Cost")
+                        .HasColumnType("integer")
+                        .HasColumnName("cost");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("failure_reason");
+
+                    b.Property<DateTimeOffset?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_expires_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tasks");
+
+                    b.HasIndex("LeaseExpiresAt")
+                        .HasDatabaseName("ix_tasks_lease_expires_at")
+                        .HasFilter("status = 'Running'");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_tasks_user_id_created_at");
+
+                    b.ToTable("tasks", (string)null);
                 });
 
             modelBuilder.Entity("CreditSystem.Domain.Users.User", b =>
@@ -152,12 +215,28 @@ namespace CreditSystem.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("CreditSystem.Domain.Credits.CreditTransaction", b =>
                 {
+                    b.HasOne("CreditSystem.Domain.Tasks.WorkTask", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_credit_transactions_tasks_task_id");
+
                     b.HasOne("CreditSystem.Domain.Users.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_credit_transactions_users_user_id");
+                });
+
+            modelBuilder.Entity("CreditSystem.Domain.Tasks.WorkTask", b =>
+                {
+                    b.HasOne("CreditSystem.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tasks_users_user_id");
                 });
 #pragma warning restore 612, 618
         }

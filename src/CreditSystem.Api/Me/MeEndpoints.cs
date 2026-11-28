@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CreditSystem.Api.Auth;
+using CreditSystem.Domain.Credits;
 using CreditSystem.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,6 +8,14 @@ namespace CreditSystem.Api.Me;
 
 public sealed record MeResponse(Guid Id, string Email, DateTimeOffset RegisteredAt, int Balance);
 public sealed record CreditsResponse(int Balance, int GrantsApplied, DateTimeOffset NextGrantAt);
+
+public sealed record CreditTransactionResponse(
+    Guid Id,
+    CreditTransactionType Type,
+    int Amount,
+    int BalanceAfter,
+    Guid? TaskId,
+    DateTimeOffset CreatedAt);
 
 public static class MeEndpoints
 {
@@ -19,6 +28,7 @@ public static class MeEndpoints
 
         group.MapGet("", GetProfile).Produces<MeResponse>();
         group.MapGet("/credits", GetCredits).Produces<CreditsResponse>();
+        group.MapGet("/credits/transactions", GetTransactions).Produces<CreditTransactionResponse[]>();
 
         return app;
     }
@@ -49,5 +59,24 @@ public static class MeEndpoints
             .SingleOrDefaultAsync(ct);
 
         return credits is null ? Results.NotFound() : Results.Ok(credits);
+    }
+
+    private static async Task<IResult> GetTransactions(
+        ClaimsPrincipal principal,
+        CreditDbContext db,
+        CancellationToken ct,
+        int limit = 50)
+    {
+        var userId = principal.GetUserId();
+
+        var entries = await db.CreditTransactions
+            .AsNoTracking()
+            .Where(t => t.UserId == userId)
+            .OrderByDescending(t => t.CreatedAt)
+            .Take(Math.Clamp(limit, 1, 200))
+            .Select(t => new CreditTransactionResponse(t.Id, t.Type, t.Amount, t.BalanceAfter, t.TaskId, t.CreatedAt))
+            .ToListAsync(ct);
+
+        return Results.Ok(entries);
     }
 }

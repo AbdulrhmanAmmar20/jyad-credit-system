@@ -1,4 +1,5 @@
 using CreditSystem.Domain.Credits;
+using CreditSystem.Domain.Tasks;
 using CreditSystem.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -16,6 +17,11 @@ internal sealed class CreditTransactionConfiguration : IEntityTypeConfiguration<
             .WithMany()
             .HasForeignKey(t => t.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne<WorkTask>()
+            .WithMany()
+            .HasForeignKey(t => t.TaskId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(t => t.Type).HasConversion<string>().HasMaxLength(32);
         builder.Property(t => t.IdempotencyKey).HasMaxLength(128).IsRequired();

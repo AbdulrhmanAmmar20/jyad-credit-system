@@ -33,6 +33,18 @@ public sealed class CreditTransaction
         CreatedAt = now,
     };
 
+    public static CreditTransaction TaskCharge(Guid userId, Guid taskId, int cost, int balanceAfter, DateTimeOffset now) => new()
+    {
+        Id = Guid.NewGuid(),
+        UserId = userId,
+        Type = CreditTransactionType.TaskCharge,
+        Amount = -cost,
+        BalanceAfter = balanceAfter,
+        IdempotencyKey = Keys.TaskCharge(taskId),
+        TaskId = taskId,
+        CreatedAt = now,
+    };
+
     public static class Keys
     {
         public static string Signup(Guid userId) => $"signup:{userId:N}";
