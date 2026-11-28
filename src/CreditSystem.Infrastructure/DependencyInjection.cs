@@ -1,3 +1,4 @@
+using CreditSystem.Infrastructure.Credits;
 using CreditSystem.Infrastructure.Persistence;
 using CreditSystem.Infrastructure.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,9 @@ public static class DependencyInjection
         services.AddScoped<TaskExecutionService>();
         services.AddHostedService<TaskExecutionWorker>();
         services.AddHostedService<AbandonedTaskReaper>();
+
+        services.AddScoped<GrantService>();
+        services.AddHostedService<GrantScheduler>();
 
         return services;
     }

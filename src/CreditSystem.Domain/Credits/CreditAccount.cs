@@ -19,4 +19,9 @@ public sealed class CreditAccount
         GrantsApplied = 0,
         NextGrantAt = registeredAt + CreditRules.GrantInterval,
     };
+
+    // How many scheduled grants have come due by `now` and not been applied yet.
+    // More than one means the scheduler was down for a while and must catch up.
+    public int GrantsDueBy(DateTimeOffset now) =>
+        now < NextGrantAt ? 0 : (int)((now - NextGrantAt) / CreditRules.GrantInterval) + 1;
 }

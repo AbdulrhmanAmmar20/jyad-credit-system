@@ -16,6 +16,20 @@ public sealed class CreditModelTests
         Assert.Equal(Now.AddDays(3), account.NextGrantAt);
     }
 
+    [Theory]
+    [InlineData(0, 0)]          // registration
+    [InlineData(71.99, 0)]      // just under 3 days
+    [InlineData(72, 1)]         // exactly 3 days
+    [InlineData(143.99, 1)]
+    [InlineData(144, 2)]        // 6 days
+    [InlineData(217, 3)]        // a little over 9 days: three grants owed after downtime
+    public void Grants_come_due_every_three_days_from_registration(double hoursSinceRegistration, int expectedDue)
+    {
+        var account = CreditAccount.Open(Guid.NewGuid(), Now);
+
+        Assert.Equal(expectedDue, account.GrantsDueBy(Now.AddHours(hoursSinceRegistration)));
+    }
+
     [Fact]
     public void Task_charge_is_a_negative_entry_keyed_by_task()
     {

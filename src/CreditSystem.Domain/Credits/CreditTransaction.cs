@@ -45,6 +45,18 @@ public sealed class CreditTransaction
         CreatedAt = now,
     };
 
+    // `period` is the grant's sequence number since registration (1 = day 3, 2 = day 6, ...).
+    public static CreditTransaction ScheduledGrant(Guid userId, int period, int balanceAfter, DateTimeOffset now) => new()
+    {
+        Id = Guid.NewGuid(),
+        UserId = userId,
+        Type = CreditTransactionType.ScheduledGrant,
+        Amount = CreditRules.GrantAmount,
+        BalanceAfter = balanceAfter,
+        IdempotencyKey = Keys.Grant(userId, period),
+        CreatedAt = now,
+    };
+
     public static class Keys
     {
         public static string Signup(Guid userId) => $"signup:{userId:N}";

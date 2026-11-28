@@ -19,12 +19,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public ControllableTaskSimulation Simulation { get; } = new();
 
+    // Stays under the container's default max_connections (100) during the concurrency tests.
+    public string ConnectionString => _postgres.GetConnectionString() + ";Maximum Pool Size=50";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-
-        // Stay under the container's default max_connections (100) during the concurrency tests.
-        builder.UseSetting("ConnectionStrings:CreditDb", _postgres.GetConnectionString() + ";Maximum Pool Size=50");
+        builder.UseSetting("ConnectionStrings:CreditDb", ConnectionString);
         builder.UseSetting("RateLimiting:AuthRequestsPerMinute", "100000");
 
         builder.ConfigureTestServices(services =>

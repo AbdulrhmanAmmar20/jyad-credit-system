@@ -4,6 +4,7 @@ using CreditSystem.Api.Auth;
 using CreditSystem.Api.Me;
 using CreditSystem.Api.Tasks;
 using CreditSystem.Infrastructure;
+using CreditSystem.Infrastructure.Credits;
 using CreditSystem.Infrastructure.Persistence;
 using CreditSystem.Infrastructure.Tasks;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -23,6 +24,11 @@ builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddOptions<TaskExecutionOptions>()
     .Bind(builder.Configuration.GetSection(TaskExecutionOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddOptions<GrantOptions>()
+    .Bind(builder.Configuration.GetSection(GrantOptions.SectionName))
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
