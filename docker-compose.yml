@@ -16,5 +16,17 @@ services:
       timeout: 3s
       retries: 10
 
+  api:
+    build: .
+    container_name: credit-system-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__CreditDb: Host=postgres;Port=5432;Database=credit_system;Username=credit;Password=credit
+    ports:
+      - "8080:8080"
+
 volumes:
   pgdata:

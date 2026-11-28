@@ -1,0 +1,367 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Credit System Class Diagram</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; background: #112D30; }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<!-- Source for class-diagram.png. Render with a headless browser at 1600px wide (see README). -->
+<svg id="d" xmlns="http://www.w3.org/2000/svg" width="1600" height="1650" viewBox="0 0 1600 1650"></svg>
+<script>
+const C = {
+  ink: '#112D30', teal: '#194145', teal2: '#224F56', mint: '#A2DDD9', mintSoft: '#D6ECEA',
+  gold: '#C19B2D', goldSoft: '#E5C870', paper: '#F7F7F5', white: '#FFFFFF', type: '#2F6B70', muted: '#5B7375',
+};
+const SERIF = "'Source Serif 4', Georgia, serif";
+const SANS = "'IBM Plex Sans', Arial, sans-serif";
+const MONO = "'IBM Plex Mono', Consolas, monospace";
+const svg = document.getElementById('d');
+
+function el(tag, attrs, parent = svg) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent.appendChild(e);
+  return e;
+}
+function text(x, y, str, attrs = {}, parent = svg) {
+  const t = el('text', { x, y, ...attrs }, parent);
+  t.textContent = str;
+  return t;
+}
+
+// ---------- markers ----------
+const defs = el('defs', {});
+const arrow = el('marker', { id: 'arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, orient: 'auto-start-reverse' }, defs);
+el('path', { d: 'M0,0 L10,5 L0,10 z', fill: C.mint }, arrow);
+const tri = el('marker', { id: 'tri', viewBox: '0 0 12 12', refX: 11, refY: 6, markerWidth: 14, markerHeight: 14, orient: 'auto-start-reverse' }, defs);
+el('path', { d: 'M1,1 L11,6 L1,11 z', fill: C.ink, stroke: C.mint, 'stroke-width': 1.5 }, tri);
+
+// ---------- header ----------
+el('rect', { x: 0, y: 0, width: 1600, height: 370, fill: C.paper });
+text(70, 112, 'Credit System Class Diagram', { 'font-family': SERIF, 'font-size': 50, 'font-weight': 700, fill: C.ink });
+[
+  'Domain model and core services of the Credit System API. Every balance',
+  'change is an append-only ledger entry, tasks are charged exactly once when',
+  'they run, and scheduled grants are applied durably every 3 days.',
+].forEach((line, i) => text(72, 165 + i * 30, line, { 'font-family': SANS, 'font-size': 20, fill: C.teal2 }));
+text(72, 290, 'Jyad Capital  |  .NET API Credit System Challenge',
+  { 'font-family': SERIF, 'font-size': 24, 'font-weight': 600, fill: C.gold });
+el('rect', { x: 72, y: 302, width: 120, height: 3, fill: C.gold });
+
+drawCollage();
+
+// ---------- body ----------
+el('rect', { x: 0, y: 370, width: 1600, height: 1280, fill: C.ink });
+
+function sectionLabel(x, y, str) {
+  text(x, y, str, { 'font-family': SANS, 'font-size': 14, 'font-weight': 600, 'letter-spacing': 3, fill: C.mint });
+  el('rect', { x, y: y + 9, width: 36, height: 2, fill: C.gold });
+}
+
+const LH = 22, HEAD = 46, PAD = 11;
+
+function member(x, y, str, parent) {
+  const t = el('text', { x, y, 'font-family': MONO, 'font-size': 14.5 }, parent);
+  const tag = str.match(/\s+(«.*»)$/);
+  const body = tag ? str.slice(0, tag.index) : str;
+  const colon = body.lastIndexOf(': ');
+  const name = colon > 0 && !body.includes('(') ? body.slice(0, colon) : body;
+  const span = (s, fill, extra = {}) => { const ts = el('tspan', { fill, ...extra }, t); ts.textContent = s; };
+  if (body.includes('(')) {
+    const ret = body.match(/\): (.+)$/);
+    span(ret ? body.slice(0, body.length - ret[1].length - 2) : body, C.ink);
+    if (ret) span(': ' + ret[1], C.type);
+  } else {
+    span(name, C.ink);
+    if (colon > 0) span(body.slice(colon), C.type);
+  }
+  if (tag) span('  ' + tag[1], C.gold, { 'font-weight': 500 });
+}
+
+function box({ x, y, w, title, stereo, head = C.mint, attrs = [], methods = [], note }) {
+  const g = el('g', {});
+  const attrH = attrs.length ? PAD * 2 + attrs.length * LH : 0;
+  const methH = methods.length ? PAD * 2 + methods.length * LH : 0;
+  const noteH = note ? 34 : 0;
+  const h = HEAD + attrH + methH + noteH;
+
+  el('rect', { x: x + 6, y: y + 7, width: w, height: h, fill: '#071a1c', opacity: 0.55 }, g);
+  el('rect', { x, y, width: w, height: h, fill: C.white }, g);
+  el('rect', { x, y, width: w, height: HEAD, fill: head }, g);
+  text(x + 16, y + 31, title, { 'font-family': SERIF, 'font-size': 21, 'font-weight': 700, fill: C.ink }, g);
+  if (stereo) {
+    text(x + w - 14, y + 29, stereo, { 'font-family': SANS, 'font-size': 13, 'font-style': 'italic', fill: C.teal2, 'text-anchor': 'end' }, g);
+  }
+
+  let cy = y + HEAD;
+  attrs.forEach((a, i) => member(x + 16, cy + PAD + 16 + i * LH, a, g));
+  cy += attrH;
+  if (attrs.length && methods.length) el('line', { x1: x, y1: cy, x2: x + w, y2: cy, stroke: C.mint, 'stroke-width': 1.5 }, g);
+  methods.forEach((m, i) => member(x + 16, cy + PAD + 16 + i * LH, m, g));
+  cy += methH;
+  if (note) {
+    el('line', { x1: x + 12, y1: cy + 2, x2: x + w - 12, y2: cy + 2, stroke: C.mint, 'stroke-dasharray': '4 4' }, g);
+    text(x + 16, cy + 24, note, { 'font-family': SANS, 'font-size': 13.5, 'font-style': 'italic', fill: C.muted }, g);
+  }
+  return { x, y, w, h, right: x + w, bottom: y + h, cx: x + w / 2 };
+}
+
+function link(points, { dashed = true, end, start } = {}) {
+  const attrs = {
+    points: points.map(p => p.join(',')).join(' '),
+    fill: 'none', stroke: C.mint, 'stroke-width': 2,
+  };
+  if (dashed) attrs['stroke-dasharray'] = '7 6';
+  if (end) attrs['marker-end'] = `url(#${end})`;
+  if (start) attrs['marker-start'] = `url(#${start})`;
+  el('polyline', attrs);
+}
+
+function label(x, y, str, anchor = 'middle', fill = C.white) {
+  text(x, y, str, { 'font-family': MONO, 'font-size': 15, 'font-weight': 500, fill, 'text-anchor': anchor });
+}
+
+function caption(x, y, str, anchor = 'middle') {
+  text(x, y, str, { 'font-family': SANS, 'font-size': 13.5, 'font-style': 'italic', fill: C.mint, 'text-anchor': anchor });
+}
+
+// ---------- domain ----------
+sectionLabel(70, 420, 'DOMAIN MODEL');
+
+const user = box({
+  x: 620, y: 460, w: 360, title: 'User', head: C.goldSoft,
+  attrs: ['+Id: Guid', '+Email: string  «unique»', '+PasswordHash: string', '+RegisteredAt: DateTimeOffset'],
+  methods: ['+Register(email, hash, now): User', '+NormalizeEmail(email): string'],
+});
+
+const account = box({
+  x: 70, y: 460, w: 360, title: 'CreditAccount',
+  attrs: ['+UserId: Guid', '+Balance: int  «>= 0»', '+GrantsApplied: int', '+NextGrantAt: DateTimeOffset'],
+  methods: ['+Open(userId, registeredAt)', '+GrantsDueBy(now): int'],
+});
+
+const task = box({
+  x: 1170, y: 460, w: 360, title: 'WorkTask',
+  attrs: ['+Id: Guid', '+UserId: Guid', '+Name: string', '+Status: WorkTaskStatus', '+Cost: int?',
+    '+CreatedAt: DateTimeOffset', '+StartedAt: DateTimeOffset?', '+CompletedAt: DateTimeOffset?',
+    '+LeaseExpiresAt: DateTimeOffset?', '+FailureReason: string?'],
+  methods: ['+Create(userId, name, now)', '+Start(cost, now, leaseExpiresAt)', '+Reject(cost, now)', '+HasBeenExecuted: bool'],
+});
+
+const ledger = box({
+  x: 620, y: user.bottom + 110, w: 360, title: 'CreditTransaction', stereo: 'ledger entry',
+  attrs: ['+Id: Guid', '+UserId: Guid', '+Type: CreditTransactionType', '+Amount: int',
+    '+BalanceAfter: int', '+IdempotencyKey: string  «unique»', '+TaskId: Guid?', '+CreatedAt: DateTimeOffset'],
+  methods: ['+SignupBonus(userId, now)', '+TaskCharge(userId, taskId, cost, ...)', '+ScheduledGrant(userId, period, ...)'],
+});
+
+// Invariant note (gold sticky)
+const noteY = account.bottom + 50;
+el('rect', { x: 76, y: noteY + 6, width: 360, height: 112, fill: '#071a1c', opacity: 0.55 });
+el('rect', { x: 70, y: noteY, width: 360, height: 112, fill: C.goldSoft });
+el('rect', { x: 70, y: noteY, width: 6, height: 112, fill: C.gold });
+text(92, noteY + 30, 'Invariant', { 'font-family': SERIF, 'font-size': 19, 'font-weight': 700, fill: C.ink });
+text(92, noteY + 57, 'Balance = SUM(ledger.Amount), never < 0', { 'font-family': MONO, 'font-size': 14, fill: C.ink });
+text(92, noteY + 82, 'Guarded by a CHECK constraint and a', { 'font-family': SANS, 'font-size': 14, fill: C.teal2 });
+text(92, noteY + 101, 'single conditional UPDATE per debit.', { 'font-family': SANS, 'font-size': 14, fill: C.teal2 });
+
+const txType = box({
+  x: 70, y: noteY + 160, w: 360, title: 'CreditTransactionType', stereo: 'enum',
+  attrs: ['SignupBonus', 'ScheduledGrant', 'TaskCharge'],
+});
+
+const status = box({
+  x: 1170, y: task.bottom + 80, w: 360, title: 'WorkTaskStatus', stereo: 'enum',
+  attrs: ['Pending', 'Running', 'Succeeded', 'Failed', 'Rejected'],
+});
+
+// associations
+const rowY = user.y + 105;
+link([[account.right, rowY], [user.x, rowY]]);
+label(account.right + 16, rowY - 12, '1', 'start');
+label(user.x - 16, rowY - 12, '1', 'end');
+caption((account.right + user.x) / 2, rowY + 26, 'owns');
+
+link([[user.right, rowY], [task.x, rowY]]);
+label(user.right + 16, rowY - 12, '1', 'start');
+label(task.x - 16, rowY - 12, '0..*', 'end');
+caption((user.right + task.x) / 2, rowY + 26, 'creates');
+
+link([[user.cx, user.bottom], [user.cx, ledger.y]]);
+label(user.cx + 14, user.bottom + 26, '1', 'start');
+label(user.cx + 14, ledger.y - 12, '0..*', 'start');
+caption(user.cx - 14, (user.bottom + ledger.y) / 2 + 5, 'balance history', 'end');
+
+const chargeY = ledger.y + 90;
+link([[task.x, chargeY], [ledger.right, chargeY]]);
+label(task.x - 16, chargeY - 12, '1', 'end');
+label(ledger.right + 16, chargeY - 12, '0..1', 'start');
+caption((task.x + ledger.right) / 2, chargeY + 26, 'charged by');
+
+const typeY = txType.y + txType.h / 2;
+link([[ledger.x, typeY], [txType.right, typeY]], { dashed: false, end: 'arrow' });
+
+link([[task.cx, task.bottom], [task.cx, status.y]], { dashed: false, end: 'arrow' });
+
+// ---------- services ----------
+const domainBottom = Math.max(ledger.bottom, status.bottom, txType.bottom);
+const sY = domainBottom + 90;
+sectionLabel(70, sY - 30, 'SERVICES AND BACKGROUND JOBS');
+
+const scheduler = box({
+  x: 70, y: sY, w: 330, title: 'GrantScheduler',
+  methods: ['#RunOnceAsync(services, now, ct)'], note: 'Runs at startup, then every minute',
+});
+const grants = box({
+  x: 470, y: sY, w: 360, title: 'GrantService',
+  methods: ['+ApplyDueGrantsAsync(now): int', '-ApplyBatchAsync(now)'],
+  note: 'FOR UPDATE SKIP LOCKED, one tx per batch',
+});
+const executions = box({
+  x: 890, y: sY, w: 390, title: 'TaskExecutionService',
+  methods: ['+StartAsync(userId, taskId): StartResult', '+CompleteAsync(taskId, failed)', '+FailAbandonedAsync(now): int'],
+  note: 'Row lock on task, conditional debit',
+});
+const simulation = box({
+  x: 1320, y: sY, w: 230, title: 'ITaskSimulation',
+  methods: ['+NextCost(): int', '+NextRun(): SimulatedRun'],
+});
+
+const rowA = Math.max(scheduler.bottom, grants.bottom, executions.bottom, simulation.bottom);
+const bY = rowA + 90;
+
+const periodic = box({
+  x: 70, y: bY, w: 330, title: 'PeriodicJob', stereo: 'abstract',
+  attrs: ['#Interval: TimeSpan'], methods: ['#RunOnceAsync(services, now, ct)'],
+});
+const reaper = box({
+  x: 470, y: bY, w: 360, title: 'AbandonedTaskReaper',
+  methods: ['#RunOnceAsync(services, now, ct)'], note: 'Fails Running tasks past their lease',
+});
+const worker = box({
+  x: 890, y: bY, w: 390, title: 'TaskExecutionWorker', stereo: 'BackgroundService',
+  attrs: ['-_slots: SemaphoreSlim'], methods: ['-RunAsync(taskId)'],
+  note: 'Reads task ids from an in-memory Channel',
+});
+
+const useY = sY + 75;
+link([[scheduler.right, useY], [grants.x, useY]], { dashed: false, end: 'arrow' });
+link([[executions.right, useY], [simulation.x, useY]], { dashed: false, end: 'arrow' });
+
+link([[scheduler.x + 165, scheduler.bottom], [periodic.x + 165, periodic.y]], { dashed: false, end: 'tri' });
+const inhY = bY + 80;
+link([[reaper.x, inhY], [periodic.right, inhY]], { dashed: false, end: 'tri' });
+
+const midY = rowA + 45;
+link([[reaper.cx, reaper.y], [reaper.cx, midY], [executions.x + 110, midY], [executions.x + 110, executions.bottom]], { dashed: false, end: 'arrow' });
+link([[worker.x + 280, worker.y], [executions.x + 280, executions.bottom]], { dashed: false, end: 'arrow' });
+
+// legend
+const lg = { x: 1320, y: bY, w: 230, h: 150 };
+el('rect', { x: lg.x, y: lg.y, width: lg.w, height: lg.h, fill: 'none', stroke: C.mint, 'stroke-opacity': 0.5 });
+text(lg.x + 16, lg.y + 28, 'LEGEND', { 'font-family': SANS, 'font-size': 13, 'font-weight': 600, 'letter-spacing': 2.5, fill: C.mint });
+el('polyline', { points: `${lg.x + 16},${lg.y + 56} ${lg.x + 70},${lg.y + 56}`, stroke: C.mint, 'stroke-width': 2, 'stroke-dasharray': '7 6', fill: 'none' });
+text(lg.x + 84, lg.y + 61, 'association', { 'font-family': SANS, 'font-size': 14, fill: C.white });
+el('polyline', { points: `${lg.x + 16},${lg.y + 90} ${lg.x + 70},${lg.y + 90}`, stroke: C.mint, 'stroke-width': 2, fill: 'none', 'marker-end': 'url(#arrow)' });
+text(lg.x + 84, lg.y + 95, 'uses', { 'font-family': SANS, 'font-size': 14, fill: C.white });
+el('polyline', { points: `${lg.x + 16},${lg.y + 124} ${lg.x + 70},${lg.y + 124}`, stroke: C.mint, 'stroke-width': 2, fill: 'none', 'marker-end': 'url(#tri)' });
+text(lg.x + 84, lg.y + 129, 'inherits', { 'font-family': SANS, 'font-size': 14, fill: C.white });
+
+const totalH = Math.max(periodic.bottom, reaper.bottom, worker.bottom, lg.y + lg.h) + 70;
+svg.setAttribute('height', totalH);
+svg.setAttribute('viewBox', `0 0 1600 ${totalH}`);
+svg.querySelector('rect[y="370"]').setAttribute('height', totalH - 370);
+
+// ---------- money-themed collage ----------
+function drawCollage() {
+  const g = el('g', {});
+  const zig = (x, y, n, step, amp, color, width = 3) => {
+    const pts = [];
+    for (let i = 0; i <= n; i++) pts.push(`${x + i * step},${y + (i % 2 ? -amp : amp)}`);
+    el('polyline', { points: pts.join(' '), fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linejoin': 'round' }, g);
+  };
+
+  zig(880, 62, 8, 18, 9, C.teal2);
+  zig(880, 92, 8, 18, 9, C.teal2);
+  zig(1395, 330, 7, 18, 9, C.teal2);
+
+  // dotted cloud
+  el('path', { d: 'M1452,78 a22,22 0 0 1 26,-30 a28,28 0 0 1 50,6 a20,20 0 0 1 8,38 h-80 a17,17 0 0 1 -4,-14 z',
+    fill: 'none', stroke: C.mint, 'stroke-width': 2.5, 'stroke-dasharray': '3 6', 'stroke-linecap': 'round' }, g);
+  for (let i = 0; i < 4; i++) el('circle', { cx: 1546, cy: 140 + i * 18, r: 3, fill: C.gold }, g);
+
+  // coins tile
+  el('rect', { x: 885, y: 150, width: 130, height: 130, fill: C.mint }, g);
+  for (let i = 0; i < 5; i++) {
+    const cy = 258 - i * 13;
+    el('rect', { x: 905, y: cy - 6, width: 62, height: 13, fill: C.gold }, g);
+    el('ellipse', { cx: 936, cy: cy - 6, rx: 31, ry: 8, fill: C.goldSoft, stroke: C.gold, 'stroke-width': 2 }, g);
+  }
+  for (let i = 0; i < 3; i++) {
+    const cy = 262 - i * 13;
+    el('rect', { x: 960, y: cy - 6, width: 44, height: 13, fill: C.gold }, g);
+    el('ellipse', { cx: 982, cy: cy - 6, rx: 22, ry: 6.5, fill: C.goldSoft, stroke: C.gold, 'stroke-width': 2 }, g);
+  }
+  el('circle', { cx: 985, cy: 185, r: 21, fill: C.goldSoft, stroke: C.gold, 'stroke-width': 3 }, g);
+  el('circle', { cx: 985, cy: 185, r: 14, fill: 'none', stroke: C.gold, 'stroke-width': 1.5 }, g);
+  text(985, 190, 'SAR', { 'font-family': SANS, 'font-size': 10, 'font-weight': 600, fill: C.ink, 'text-anchor': 'middle' }, g);
+
+  // skyline + bank
+  el('rect', { x: 1035, y: 30, width: 230, height: 310, fill: C.mintSoft }, g);
+  const tower = (x, y, w, fill) => {
+    el('rect', { x, y, width: w, height: 330 - y, fill }, g);
+    for (let wy = y + 12; wy < 225; wy += 16)
+      for (let wx = x + 7; wx < x + w - 8; wx += 12)
+        el('rect', { x: wx, y: wy, width: 6, height: 8, fill: C.mint, opacity: 0.55 }, g);
+  };
+  tower(1050, 110, 42, C.teal2);
+  // a tall tower with an opening near the top, a nod to the Riyadh skyline
+  el('path', { d: 'M1100,330 L1112,58 Q1132,44 1152,58 L1164,330 Z', fill: C.ink }, g);
+  el('path', { d: 'M1118,72 Q1132,62 1146,72 L1144,100 Q1132,92 1120,100 Z', fill: C.mintSoft }, g);
+  for (let wy = 112; wy < 225; wy += 16) el('rect', { x: 1124, y: wy, width: 16, height: 6, fill: C.mint, opacity: 0.5 }, g);
+  tower(1172, 140, 40, C.teal);
+  tower(1218, 175, 36, C.teal2);
+  // bank front
+  el('polygon', { points: '1058,252 1150,208 1242,252', fill: C.goldSoft, stroke: C.gold, 'stroke-width': 2.5 }, g);
+  el('circle', { cx: 1150, cy: 237, r: 7, fill: C.gold }, g);
+  el('rect', { x: 1064, y: 252, width: 172, height: 12, fill: C.white }, g);
+  for (let i = 0; i < 6; i++) el('rect', { x: 1072 + i * 28, y: 266, width: 14, height: 46, fill: C.white }, g);
+  el('rect', { x: 1058, y: 312, width: 184, height: 9, fill: C.white }, g);
+  el('rect', { x: 1048, y: 321, width: 204, height: 11, fill: C.white }, g);
+
+  // growth chart tile
+  el('rect', { x: 1280, y: 30, width: 120, height: 120, fill: C.ink }, g);
+  [28, 44, 36, 62, 80].forEach((h, i) => el('rect', { x: 1294 + i * 19, y: 136 - h, width: 12, height: h, fill: C.mint }, g));
+  el('polyline', { points: '1292,108 1318,92 1340,100 1366,70 1388,52', fill: 'none', stroke: C.goldSoft, 'stroke-width': 3.5, 'stroke-linejoin': 'round' }, g);
+  el('polygon', { points: '1392,46 1378,50 1389,61', fill: C.goldSoft }, g);
+
+  // card tile
+  el('rect', { x: 1280, y: 165, width: 120, height: 120, fill: C.gold }, g);
+  el('rect', { x: 1294, y: 196, width: 92, height: 58, rx: 7, fill: C.ink }, g);
+  el('rect', { x: 1294, y: 206, width: 92, height: 10, fill: C.teal2 }, g);
+  el('rect', { x: 1304, y: 224, width: 16, height: 12, rx: 2, fill: C.goldSoft }, g);
+  text(1304, 249, '•••• 4821', { 'font-family': MONO, 'font-size': 9, fill: C.mint }, g);
+
+  // sukuk certificate tile
+  el('rect', { x: 1415, y: 165, width: 120, height: 150, fill: C.teal2 }, g);
+  el('rect', { x: 1433, y: 182, width: 84, height: 108, fill: C.paper }, g);
+  el('rect', { x: 1433, y: 182, width: 84, height: 18, fill: C.mint }, g);
+  text(1475, 195, 'SUKUK', { 'font-family': SANS, 'font-size': 10, 'font-weight': 600, 'letter-spacing': 1.5, fill: C.ink, 'text-anchor': 'middle' }, g);
+  [212, 224, 236, 248].forEach((y, i) => el('rect', { x: 1443, y, width: i === 3 ? 38 : 64, height: 4, fill: C.mint }, g));
+  el('polygon', { points: '1490,270 1484,298 1494,290 1502,298 1498,270', fill: C.gold }, g);
+  el('circle', { cx: 1495, cy: 266, r: 13, fill: C.goldSoft, stroke: C.gold, 'stroke-width': 3 }, g);
+
+  // wallet tile
+  el('rect', { x: 1415, y: 110, width: 70, height: 45, fill: C.mint }, g);
+  el('rect', { x: 1425, y: 120, width: 50, height: 28, rx: 4, fill: C.teal2 }, g);
+  el('rect', { x: 1458, y: 128, width: 17, height: 12, rx: 2, fill: C.goldSoft }, g);
+}
+</script>
+</body>
+</html>
