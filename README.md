@@ -4,10 +4,18 @@ A .NET 8 API that manages user credits. Credits are only spent by executing task
 balance has to stay correct under concurrency, retries and restarts. Most of the work here
 went into that core: the CRUD around it is intentionally plain.
 
+<p align="center">
+  <img src="docs/dataflow.svg" width="100%"
+       alt="Animated data flow: executing a task is charged once in a single transaction and answers 202, a worker finishes the task, and the client polls for the result. Scheduled grants and the abandoned-task reaper run in the background.">
+</p>
+
+## Class diagram
+
 ![Class diagram](docs/class-diagram.png)
 
 ## Contents
 
+- [Class diagram](#class-diagram)
 - [Quick start](#quick-start)
 - [Walkthrough](#walkthrough)
 - [Endpoints](#endpoints)
